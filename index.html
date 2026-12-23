@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="hr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kvizoteka — Kvizovi, Dvoboji i 18+ Igre</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #1e1b4b 0%, #0f172a 45%, #020617 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .btn-press:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Glavni spremnik -->
+    <div id="app" class="min-h-screen flex flex-col max-w-2xl mx-auto px-4 py-6 sm:py-8">
+        
+        <!-- Gornja traka (Header) -->
+        <header class="flex items-center justify-between mb-6">
+            <button onclick="goHome()" class="flex items-center gap-2.5 group focus:outline-none">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z"/>
+                    </svg>
+                </div>
+                <div class="text-left">
+                    <h1 class="text-xl font-extrabold tracking-tight text-white">Kvizoteka</h1>
+                    <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Solo · Parovi · 18+</p>
+                </div>
+            </button>
+
+            <button id="home-btn" onclick="goHome()" class="hidden px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/60 transition flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
+                </svg>
+                Početna
+            </button>
+        </header>
+
+        <!-- Dinamični sadržaj aplikacije -->
+        <main id="view-container" class="flex-1 flex flex-col"></main>
+
+        <!-- Footer -->
+        <footer class="mt-10 pt-4 border-t border-slate-800/60 text-center text-xs text-slate-500">
+            Kvizoteka © 2026 · Dizajnirano za GitHub Pages
+        </footer>
+    </div>
+
+    <script>
+        /* =========================================================================
+- KONFIGURACIJA — Web3Forms Backup
+- ========================================================================= */
+        const WEB3FORMS_ACCESS_KEY = "ac9eab3f-989c-46f6-91f9-5d640756d305";
+
+        /* =========================================================================
+- BAZA PITANJA (Hrvatski jezik)
+- ========================================================================= */
+        const QUIZ_DATA = {
+            kviz: {
+                title: "Kviz (Solo)",
+                subtitle: "1 igrač · Teža pitanja na zaokruživanje",
+                players: 1,
+                accent: "blue",
+                mode: "solo_quiz",
+                subcategories: {
+                    sport: {
+                        name: "Sport",
+                        desc: "Teža pitanja: nogomet, košarka, tenis, OI i rekordi.",
+                        questions: [
+                            { q: "Koji je atletičar postavio svjetski rekord u skoku u dalj 1968. u Meksiku (8,90 m), koji je stajao 23 godine?", opts: ["Carl Lewis", "Bob Beamon", "Mike Powell", "Jesse Owens"], ans: 1 },
+                            { q: "Koja je momčad osvojila prvi naslov prvaka NBA lige 1947. godine (tada pod nazivom BAA)?", opts: ["Boston Celtics", "Minneapolis Lakers", "Philadelphia Warriors", "New York Knicks"], ans: 2 },
+                            { q: "Koliko je bodova potrebno za pobjedu u odlučujućem set tie-breaku na Grand Slamu (uz razliku od 2)?", opts: ["5", "7", "10", "Uvijek 7 bez razlike"], ans: 2 },
+                            { q: "Koji je vozač Formule 1 osvojio naslov svjetskog prvaka s najviše različitih konstruktora?", opts: ["Alain Prost", "Juan Manuel Fangio", "Lewis Hamilton", "Niki Lauda"], ans: 1 },
+                            { q: "Koja je reprezentacija izbacila Hrvatsku u osmini finala Svjetskog prvenstva 2016. u rukometu?", opts: ["Španjolska", "Norveška", "Danska", "Francuska"], ans: 1 },
+                            { q: "U kojem je gradu rođen Dražen Petrović?", opts: ["Zagreb", "Split", "Šibenik", "Zadar"], ans: 2 },
+                            { q: "Koja je jedina zemlja koja je nastupila na svim nogometnim Svjetskim prvenstvima?", opts: ["Njemačka", "Argentina", "Brazil", "Italija"], ans: 2 },
+                            { q: "Koliko je visok košarkaški obruč iznad parketa u metrima (približno)?", opts: ["2,90 m", "3,05 m", "3,15 m", "3,25 m"], ans: 1 },
+                            { q: "Koji je šahist postao najmlađi svjetski prvak u povijesti (1985.)?", opts: ["Bobby Fischer", "Magnus Carlsen", "Gari Kasparov", "Vladimir Kramnik"], ans: 2 },
+                            { q: "Na kojoj je olimpijadi plivač Michael Phelps osvojio 8 zlatnih medalja?", opts: ["Atena 2004.", "Peking 2008.", "London 2012.", "Rio 2016."], ans: 1 },
+                            { q: "Koja je država osvojila najviše zlatnih medalja na Zimskim olimpijskim igrama u povijesti?", opts: ["Kanada", "SAD", "Norveška", "Švedska"], ans: 2 },
+                            { q: "Tko je postigao najbrži hat-trick u Premier ligi (2 minute i 56 sekundi)?", opts: ["Alan Shearer", "Robbie Fowler", "Sadio Mané", "Mohamed Salah"], ans: 2 },
+                            { q: "Koliko rupa ima standardni golf teren?", opts: ["9", "12", "18", "24"], ans: 2 },
+                            { q: "Koji je tenisač osvojio najviše titula na Roland Garrosu?", opts: ["Novak Đoković", "Björn Borg", "Rafael Nadal", "Roger Federer"], ans: 2 },
+                            { q: "U kojem je sportu 'peloton' ključan pojam?", opts: ["Veslanje", "Biciklizam", "Atletika", "Kajak"], ans: 1 },
+                            { q: "Koja je reprezentacija osvojila Europsko prvenstvo u nogometu 2004. godine?", opts: ["Francuska", "Češka", "Grčka", "Portugal"], ans: 2 },
+                            { q: "Koliko težine ima standardna muška kugla u bacanju kugle?", opts: ["5 kg", "6 kg", "7,26 kg", "8 kg"], ans: 2 },
+                            { q: "Koji je boksač držao teškaški naslov najduže po broju uzastopnih obrana iza Joea Louisa?", opts: ["Rocky Marciano", "Larry Holmes", "Wladimir Klitschko", "Mike Tyson"], ans: 2 },
+                            { q: "Koja je momčad prva u NBA povijesti nadoknadila zaostatak 3–1 u finalu doigravanja (2016.)?", opts: ["Golden State Warriors", "Miami Heat", "Cleveland Cavaliers", "San Antonio Spurs"], ans: 2 },
+                            { q: "Koliko igrača čini jednu momčad u vaterpolu u vodi (uključujući golmana)?", opts: ["5", "6", "7", "8"], ans: 2 },
+                            { q: "Koji su hrvatski veslači osvojili olimpijsko zlato u dvojcu na pariće u Riju 2016.?", opts: ["Braća Sinković", "Damir Martin i Valent Sinković", "Nikša i Siniša Skelin", "Tihomir Franković i Igor Boraska"], ans: 0 },
+                            { q: "U kojem je predgrađu Pariza odigrano finale Svjetskog prvenstva u nogometu 1998.?", opts: ["Lyon", "Marseille", "Bordeaux", "Saint-Denis"], ans: 3 },
+                            { q: "Koji je najstariji teniski turnir na svijetu?", opts: ["US Open", "Roland Garros", "Wimbledon", "Australian Open"], ans: 2 },
+                            { q: "Koliko bodova vrijedi 'try' u ragbiju union?", opts: ["3", "4", "5", "6"], ans: 2 },
+                            { q: "Koja je država bila domaćin prvog Svjetskog prvenstva u nogometu (1930.)?", opts: ["Argentina", "Brazil", "Urugvaj", "Italija"], ans: 2 },
+                            { q: "Koji je skijaš osvojio najviše Velikih kristalnih globusa u Svjetskom kupu (8)?", opts: ["Ingemar Stenmark", "Marcel Hirscher", "Marco Odermatt", "Hermann Maier"], ans: 1 },
+                            { q: "Koliko setova najviše se igra u muškom pojedinačnom finalu Grand Slama?", opts: ["Najviše 3", "Najviše 5", "Uvijek 5", "Najviše 4"], ans: 1 },
+                            { q: "Koji je klub osvojio najviše naslova Lige prvaka (uključujući Kup prvaka)?", opts: ["AC Milan", "Bayern München", "Liverpool", "Real Madrid"], ans: 3 },
+                            { q: "U kojem se sportu koristi izraz 'albatross' (double eagle)?", opts: ["Badminton", "Golf", "Streljaštvo", "Skijaški skokovi"], ans: 1 },
+                            { q: "Koji je hrvatski košarkaš draftiran kao 1. pick na NBA draftu?", opts: ["Toni Kukoč", "Bojan Bogdanović", "Ivica Zubac", "Nijedan hrvatski igrač"], ans: 3 }
+                        ]
+                    },
+                    kultura: {
+                        name: "Kultura",
+                        desc: "Teža pitanja: književnost, filozofija, film, glazba i povijest.",
+                        questions: [
+                            { q: "Tko je autor filozofskog djela 'Kritika čistog uma'?", opts: ["Friedrich Nietzsche", "Immanuel Kant", "Arthur Schopenhauer", "Georg Hegel"], ans: 1 },
+                            { q: "Koji je slikar napravio seriju 'Crnih slika' (Pinturas negras) na zidovima svoje kuće?", opts: ["Diego Velázquez", "Francisco Goya", "El Greco", "Salvador Dalí"], ans: 1 },
+                            { q: "Koje je godine objavljen roman 'Sto godina samoće' Gabriela Garcíje Márqueza?", opts: ["1963.", "1967.", "1971.", "1975."], ans: 1 },
+                            { q: "Koji je skladatelj napisao 'Simfoniju br. 9 u d-molu' (Odu radosti)?", opts: ["Mozart", "Beethoven", "Brahms", "Mahler"], ans: 1 },
+                            { q: "Tko je režirao film 'Sedmi pečat' (1957.)?", opts: ["Andrej Tarkovski", "Ingmar Bergman", "Federico Fellini", "Akira Kurosawa"], ans: 1 },
+                            { q: "Koji je hrvatski književnik napisao zbirku 'Balade Petrice Kerempuha'?", opts: ["Antun Gustav Matoš", "Miroslav Krleža", "Tin Ujević", "Slavko Kolar"], ans: 1 },
+                            { q: "U kojem je gradu rođen Wolfgang Amadeus Mozart?", opts: ["Beč", "Salzburg", "München", "Prag"], ans: 1 },
+                            { q: "Tko je autor distopijskog romana 'Vrli novi svijet'?", opts: ["George Orwell", "Aldous Huxley", "Ray Bradbury", "Margaret Atwood"], ans: 1 },
+                            { q: "Koji je grčki filozof bio učitelj Aleksandru Velikom?", opts: ["Sokrat", "Platon", "Aristotel", "Diogen"], ans: 2 },
+                            { q: "Koji je kipar izradio mramornog 'Davida' u Firenci?", opts: ["Donatello", "Bernini", "Michelangelo", "Cellini"], ans: 2 },
+                            { q: "Koja je opera Giuseppea Verdija smještena u stari Egipat?", opts: ["La Traviata", "Rigoletto", "Aida", "Otello"], ans: 2 },
+                            { q: "Tko je napisao 'Božanstvenu komediju'?", opts: ["Giovanni Boccaccio", "Francesco Petrarca", "Dante Alighieri", "Niccolò Machiavelli"], ans: 2 },
+                            { q: "Koji je pravac u umjetnosti utemeljio Marcel Duchamp svojim 'ready-made' radovima?", opts: ["Kubizam", "Dadaizam", "Fauvizam", "Futurizam"], ans: 1 },
+                            { q: "Koji je ruski pisac napisao 'Majstora i Margaritu'?", opts: ["Fjodor Dostojevski", "Mihail Bulgakov", "Ivan Turgenjev", "Boris Pasternak"], ans: 1 },
+                            { q: "U kojem je stoljeću živio William Shakespeare?", opts: ["15.–16.", "16.–17.", "17.–18.", "18.–19."], ans: 1 },
+                            { q: "Koji je redatelj snimio 'Stalkera' (1979.)?", opts: ["Stanley Kubrick", "Andrej Tarkovski", "Werner Herzog", "Michelangelo Antonioni"], ans: 1 },
+                            { q: "Koja je hrvatska renesansna komedija autora Marina Držića?", opts: ["Judita", "Dundo Maroje", "Planine", "Osman"], ans: 1 },
+                            { q: "Tko je autor 'Eseja' (Essais) iz 16. stoljeća?", opts: ["Michel de Montaigne", "Blaise Pascal", "René Descartes", "Voltaire"], ans: 0 },
+                            { q: "Koji je skladatelj napisao balet 'Posvećenje proljeća'?", opts: ["Igor Stravinski", "Petar Iljič Čajkovski", "Claude Debussy", "Maurice Ravel"], ans: 0 },
+                            { q: "Koja je knjiga prva u ciklusu 'Dina' Franka Herberta?", opts: ["Mesija Dine", "Dina", "Djeca Dine", "Bog car Dine"], ans: 1 },
+                            { q: "Tko je naslikao 'Noćnu stražu'?", opts: ["Johannes Vermeer", "Rembrandt", "Frans Hals", "Peter Paul Rubens"], ans: 1 },
+                            { q: "Koji je antički autor napisao 'Ilijadu' i 'Odiseju'?", opts: ["Heziod", "Homer", "Euripid", "Eshil"], ans: 1 },
+                            { q: "U kojem je gradu smještena radnja romana 'Uliks' Jamesa Joycea?", opts: ["London", "Dublin", "Edinburgh", "Belfast"], ans: 1 },
+                            { q: "Koji je filmski pokret obilježio François Truffaut?", opts: ["Talijanski neorealizam", "Francuski novi val", "Njemački ekspresionizam", "Dogma 95"], ans: 1 },
+                            { q: "Tko je autor 'Kratke povijesti vremena'?", opts: ["Carl Sagan", "Stephen Hawking", "Richard Feynman", "Brian Greene"], ans: 1 },
+                            { q: "Tko je napisao ep 'Judita' (1501., tiskan 1521.)?", opts: ["Petar Hektorović", "Marko Marulić", "Hanibal Lucić", "Ivan Gundulić"], ans: 1 },
+                            { q: "Koji je instrument glavni u Bachovim 'Goldberg varijacijama'?", opts: ["Violončelo", "Čembalo", "Orgulje", "Harfa"], ans: 1 },
+                            { q: "Tko je napisao filozofsku dramu 'Iza zatvorenih vrata'?", opts: ["Albert Camus", "Jean-Paul Sartre", "Samuel Beckett", "Eugène Ionesco"], ans: 1 },
+                            { q: "Koji je muzej u Madridu poznat po Picassovoj slici 'Guernica'?", opts: ["Prado", "Reina Sofía", "Thyssen", "Louvre"], ans: 1 },
+                            { q: "Koja je slavna zbirka pjesama T. S. Eliota iz 1922. godine?", opts: ["Četiri kvarteta", "Pusta zemlja", "Pjesme o mačkama", "Koktel party"], ans: 1 }
+                        ]
+                    },
+                    opce: {
+                        name: "Opće znanje",
+                        desc: "Teža pitanja: znanost, geografija, matematika i povijest.",
+                        questions: [
+                            { q: "Koji element ima atomski broj 74?", opts: ["Molibden", "Volfram (Tungsten)", "Tantal", "Renij"], ans: 1 },
+                            { q: "Koji je glavni grad Kazahstana?", opts: ["Almati", "Astana", "Taškent", "Biškek"], ans: 1 },
+                            { q: "Koja je najdublja poznata točka na Zemlji (u Marijanskoj brazdi)?", opts: ["Tonga Trench", "Challenger Deep", "Java Trench", "Puerto Rico Trench"], ans: 1 },
+                            { q: "Tko je formulirao zakone gibanja planeta?", opts: ["Galileo Galilei", "Johannes Kepler", "Tycho Brahe", "Nicolaus Copernicus"], ans: 1 },
+                            { q: "Koji je tjesnac između Europe i Azije u Turskoj (uz Dardanele)?", opts: ["Gibraltar", "Bospor", "Hormuz", "Malacca"], ans: 1 },
+                            { q: "Koliko iznosi približna brzina svjetlosti u vakuumu?", opts: ["30.000 km/s", "150.000 km/s", "300.000 km/s", "3.000.000 km/s"], ans: 2 },
+                            { q: "Koja je država najmanja po površini na svijetu?", opts: ["Monako", "Nauru", "Vatikan", "San Marino"], ans: 2 },
+                            { q: "Koji je kemijski spoj glavni sastojak prirodnog zemnog plina?", opts: ["Etan", "Propan", "Metan", "Butan"], ans: 2 },
+                            { q: "Koje je godine potpisan Vestfalski mir (kraj Tridesetogodišnjeg rata)?", opts: ["1618.", "1648.", "1688.", "1713."], ans: 1 },
+                            { q: "Koji je organ odgovoran za proizvodnju inzulina?", opts: ["Jetra", "Slezena", "Gušterača", "Bubrezi"], ans: 2 },
+                            { q: "Koja je pustinja najstarija na svijetu (procjenjuje se preko 55 milijuna godina)?", opts: ["Sahara", "Gobi", "Namib", "Atacama"], ans: 2 },
+                            { q: "Što mjeri SI jedinica 'sievert'?", opts: ["Intenzitet zvuka", "Ekvivalentnu dozu zračenja", "Električni kapacitet", "Magnetski tok"], ans: 1 },
+                            { q: "Koji je glavni grad Burkine Faso?", opts: ["Bamako", "Ouagadougou", "Niamey", "Accra"], ans: 1 },
+                            { q: "Koji je matematičar dokazao posljednji Fermatov teorem (1995.)?", opts: ["Grigori Perelman", "Andrew Wiles", "Terence Tao", "Leonhard Euler"], ans: 1 },
+                            { q: "Koji je najčešći plin u Zemljinoj atmosferi?", opts: ["Kisik", "Argon", "Dušik", "Ugljikov dioksid"], ans: 2 },
+                            { q: "Koje je jezero najdublje na svijetu?", opts: ["Tanganjika", "Viktorijino", "Bajkalsko", "Kaspijsko"], ans: 2 },
+                            { q: "Tko je otkrio penicilin 1928. godine?", opts: ["Louis Pasteur", "Alexander Fleming", "Robert Koch", "Paul Ehrlich"], ans: 1 },
+                            { q: "Koja je valuta Japana?", opts: ["Won", "Yuan", "Jen", "Ringgit"], ans: 2 },
+                            { q: "Koji je najduži kopneni planinski lanac na svijetu?", opts: ["Ande", "Himalaja", "Stjenjak", "Alpe"], ans: 0 },
+                            { q: "Što mjeri astronomska jedinica 'parsec'?", opts: ["Vrijeme", "Udaljenost", "Sjaj zvijezde", "Masu"], ans: 1 },
+                            { q: "Koja je država imala najviše vremenskih zona (uključujući prekomorske teritorije)?", opts: ["Rusija", "SAD", "Francuska", "Ujedinjeno Kraljevstvo"], ans: 2 },
+                            { q: "Koji je najtvrđi dio ljudskog tijela?", opts: ["Bedrena kost", "Zubna caklina", "Lubanja", "Hrskavica"], ans: 1 },
+                            { q: "Koje je godine pao Berlinski zid?", opts: ["1987.", "1989.", "1990.", "1991."], ans: 1 },
+                            { q: "Koji je kemijski simbol za srebro?", opts: ["Si", "Sr", "Ag", "Au"], ans: 2 },
+                            { q: "Koliko planeta u Sunčevom sustavu ima prstenove?", opts: ["Samo Saturn", "2", "4 (Jupiter, Saturn, Uran, Neptun)", "3"], ans: 2 },
+                            { q: "Koji je glavni grad Novog Zelanda?", opts: ["Auckland", "Christchurch", "Wellington", "Dunedin"], ans: 2 },
+                            { q: "Koja je znanstvena grana proučavanja gljiva?", opts: ["Botanika", "Mikologija", "Entomologija", "Lihenologija"], ans: 1 },
+                            { q: "Koliko iznosi broj kromosoma u normalnoj somatskoj stanici čovjeka?", opts: ["23", "44", "46", "48"], ans: 2 },
+                            { q: "Koji je morski prolaz između Aljaske i Rusije?", opts: ["Dover", "Beringov prolaz", "Magellanov prolaz", "Palk"], ans: 1 },
+                            { q: "Tko je autor heliocentričnog modela objavljenog 1543.?", opts: ["Tycho Brahe", "Nikola Kopernik", "Giordano Bruno", "Johannes Kepler"], ans: 1 }
+                        ]
+                    }
+                }
+            },
+            dvoboj: {
+                title: "Igre za parove",
+                subtitle: "2 igrača · Šaljivi pass-and-play dvoboj",
+                players: 2,
+                accent: "amber",
+                mode: "duel_quiz",
+                subcategories: {
+                    brzi: {
+                        name: "Tko bolje zna / brzi dvoboj",
+                        desc: "Zabavne činjenice i brzi test općeg snalaženja.",
+                        questions: [
+                            { q: "Koji je jedini sisavac koji ne može skakati?", opts: ["Nilski konj", "Slon", "Nosorog", "Ljenjivac"], ans: 1 },
+                            { q: "Što je teže: kilogram perja ili kilogram željeza?", opts: ["Željezo", "Perje", "Jednako su teški", "Ovisi o vremenu"], ans: 2 },
+                            { q: "Koja se voćka botanički zapravo smatra bobicom?", opts: ["Jagoda", "Malina", "Banana", "Kupina"], ans: 2 },
+                            { q: "Koliko srca ima hobotnica?", opts: ["1", "2", "3", "4"], ans: 2 },
+                            { q: "Koliko je godina zapravo trajao Stogodišnji rat?", opts: ["100", "99", "116", "105"], ans: 2 },
+                            { q: "Koje je boje 'crna kutija' u avionu?", opts: ["Crna", "Siva", "Narančasta", "Crvena"], ans: 2 },
+                            { q: "Koja životinja spava držeći se za šape da ne otpluta?", opts: ["Tuljan", "Morska vidra", "Pingvin", "Dabar"], ans: 1 },
+                            { q: "Koji je planet Sunčevog sustava jedini nazvan po ženskom božanstvu?", opts: ["Mars", "Venera", "Saturn", "Jupiter"], ans: 1 },
+                            { q: "Što je pogonofobija?", opts: ["Strah od paukova", "Strah od visine", "Strah od brade", "Strah od mraka"], ans: 2 },
+                            { q: "Koliko očiju ima pčela?", opts: ["2", "3", "4", "5"], ans: 3 },
+                            { q: "Koji je najstariji poznati recept na svijetu?", opts: ["Pizza", "Pivo", "Kruh", "Juha"], ans: 1 },
+                            { q: "Koliko minuta iznosi najduži zabilježeni poljubac na svijetu (približno)?", opts: ["12 sati", "24 sata", "36 sati", "58 sati i 35 min"], ans: 3 }
+                        ]
+                    },
+                    saljive: {
+                        name: "Šaljive situacije i navike",
+                        desc: "Svakodnevni humor, veze i tipične navike.",
+                        questions: [
+                            { q: "Kad netko kaže 'nisam gladan/na, neću ništa', kolika je šansa da će ti uzeti pola pomfrita?", opts: ["10%", "30%", "50%", "99%"], ans: 3 },
+                            { q: "Koliko sekundi vrijedi 'pravilo 5 sekundi' za hranu koja padne na pod?", opts: ["1 sekunda", "Bakterije ne znaju brojati", "10 sekundi", "1 minuta"], ans: 1 },
+                            { q: "Koji je univerzalni lijek za svaku bolest prema bakama na Balkanu?", opts: ["Vitamin C", "Propuh je kriv, evo čaj i rakija", "Trčanje", "Hladan tuš"], ans: 1 },
+                            { q: "Što znači kad u poruci netko napiše samo 'Dobro.' s točkom na kraju?", opts: ["Jako je sretan/na", "Opasnost — spremi se za razgovor", "Tipfeler", "Žuri mu/joj se"], ans: 1 },
+                            { q: "Koji je najčešći uzrok svađe pri sastavljanju IKEA namještaja?", opts: ["Nedostaje vijak", "Tko 'ne zna čitati upute'", "Kriva boja", "Premala soba"], ans: 1 },
+                            { q: "Što ljudi prvo naprave kad im se mobitel smrzne?", opts: ["Bace ga u zid", "Stišću sve tipke još jače", "Odu spavati", "Kupe novi"], ans: 1 },
+                            { q: "Koliko dugo zapravo traje 'samo još jedna epizoda' serije u 23:00?", opts: ["40 minuta", "1 sat", "Do 3 ujutro", "10 minuta"], ans: 2 },
+                            { q: "Koji je najsigurniji način da kiša počne padati?", opts: ["Gledati prognozu", "Oprati auto i objesiti veš", "Nositi kišobran", "Kupiti naočale"], ans: 1 },
+                            { q: "Što ljudi rade kad se u liftu sretnu sa susjedom kojeg jedva poznaju?", opts: ["Zaplešu", "Komentiraju vrijeme i bulje u brojeve", "Pričaju životnu priču", "Okrenu leđa"], ans: 1 },
+                            { q: "Koji je glavni razlog zašto ljudi otvaraju frižider 10 puta zaredom?", opts: ["Provjeravaju svjetlo", "Nadaju se da se stvorilo nešto novo", "Traže hladnoću", "Dosadno im je"], ans: 1 }
+                        ]
+                    },
+                    pop: {
+                        name: "Film, glazba i pop-kultura za dvoje",
+                        desc: "Citati, hitovi, serije i filmski klasici.",
+                        questions: [
+                            { q: "Iz kojeg je filma legendarna rečenica 'I'll be back'?", opts: ["Rambo", "Terminator", "Umri muški", "Matrix"], ans: 1 },
+                            { q: "Tko pjeva bezvremenski hit 'Bohemian Rhapsody'?", opts: ["The Beatles", "Queen", "ABBA", "Rolling Stones"], ans: 1 },
+                            { q: "Kako se zove kafić u kojem se okupljaju likovi iz serije Prijatelji (Friends)?", opts: ["MacLaren's", "Central Perk", "Monk's", "Luke's Diner"], ans: 1 },
+                            { q: "Koji je glumac utjelovio Jacka Dawsona u filmu Titanic?", opts: ["Brad Pitt", "Johnny Depp", "Leonardo DiCaprio", "Matt Damon"], ans: 2 },
+                            { q: "Kako se zove brod kapetana Jacka Sparrowa?", opts: ["Leteći Holandez", "Crni biser", "Osveta kraljice Anne", "Interceptor"], ans: 1 },
+                            { q: "U kojem gradu živi obitelj Simpson?", opts: ["Quahog", "Springfield", "South Park", "Bedrock"], ans: 1 },
+                            { q: "Kako se zove škola čarobnjaštva u Harryju Potteru?", opts: ["Beauxbatons", "Durmstrang", "Hogwarts", "Ilvermorny"], ans: 2 },
+                            { q: "Koji glumac glumi Iron Mana u Marvelovim filmovima?", opts: ["Chris Evans", "Chris Hemsworth", "Robert Downey Jr.", "Mark Ruffalo"], ans: 2 },
+                            { q: "Tko pjeva hit 'Shape of You'?", opts: ["Justin Bieber", "Bruno Mars", "Ed Sheeran", "Shawn Mendes"], ans: 2 },
+                            { q: "Kako se zove glavna glumica u filmu Zgodna žena (Pretty Woman)?", opts: ["Sandra Bullock", "Meg Ryan", "Julia Roberts", "Nicole Kidman"], ans: 2 }
+                        ]
+                    }
+                }
+            },
+            partner: {
+                title: "Koliko dobro poznaješ partnera",
+                subtitle: "2 igrača · Usporedba i postotak poklapanja",
+                players: 2,
+                accent: "emerald",
+                mode: "partner_match",
+                subcategories: {
+                    navike: {
+                        name: "Svakodnevica i navike",
+                        desc: "Jutra, spavanje, sitnice i dnevne rutine.",
+                        questions: [
+                            { q: "Kakvu kavu/napitak radije biraš ujutro?", opts: ["Crna kava", "Kava s mlijekom", "Čaj", "Ne pijem topli napitak"] },
+                            { q: "Jesi li više jutarnji tip ili noćna ptica?", opts: ["Jutarnji tip", "Noćna ptica", "Ovisi o danu", "Uvijek umoran/na"] },
+                            { q: "Koliko ti obično treba da se spremiš za izlazak?", opts: ["Do 15 minuta", "Oko 30 minuta", "Oko 1 sat", "Više od 1 sat"] },
+                            { q: "Koji ti je najgori kućanski posao?", opts: ["Pranje suđa", "Peglanje", "Usisavanje", "Čišćenje kupaonice"] },
+                            { q: "Kako reagiraš kad zapneš u prometnoj gužvi?", opts: ["Mirno slušam glazbu", "Lagano živčanim", "Psujem sebi u bradu", "Tražim sporedni put"] },
+                            { q: "Na kojoj strani kreveta radije spavaš?", opts: ["Lijevoj", "Desnoj", "U sredini", "Svejedno mi je"] },
+                            { q: "Kako najčešće gledaš filmove navečer?", opts: ["Bez mobitela", "S mobitelom u ruci", "Zaspim za 15 min", "Komentiram svaku scenu"] },
+                            { q: "Kakav tuš preferiraš?", opts: ["Vrući", "Topli", "Mlaki", "Hladni"] },
+                            { q: "Koji ti je najdraži dan u tjednu?", opts: ["Petak", "Subota", "Nedjelja", "Neki drugi"] },
+                            { q: "Kako se ponašaš kad si bolestan/na?", opts: ["Junački trpim", "Tražim maženje", "Guglam simptome", "Spavam cijeli dan"] }
+                        ]
+                    },
+                    ukus: {
+                        name: "Ukus, hrana i putovanja",
+                        desc: "Gastronomija, odmori i omiljeni izbori.",
+                        questions: [
+                            { q: "Da možeš jesti samo jednu kuhinju cijeli život?", opts: ["Talijanska", "Balkanska / roštilj", "Azijska", "Meksička"] },
+                            { q: "Ananas na pizzi — tvoj stav?", opts: ["Nikako", "Može proći", "Obožavam", "Svejedno mi je"] },
+                            { q: "Što biraš za idealan desert?", opts: ["Čokoladna torta", "Palačinke", "Sladoled", "Voćni kolač"] },
+                            { q: "More ili planine za godišnji odmor?", opts: ["More", "Planine", "Gradski izleti", "Kombinacija"] },
+                            { q: "Što biraš za subotnji izlazak?", opts: ["Večera", "Kino", "Kokteli / bar", "Ostanak doma"] },
+                            { q: "Koja ti je omiljena vrsta filma?", opts: ["Komedija", "Triler / Horor", "Akcija", "Romantični / Drama"] },
+                            { q: "Kakav ti je idealan godišnji odmor?", opts: ["Potpuno ležanje", "Aktivno istraživanje", "Malo jednog, malo drugog", "Spontano bez plana"] },
+                            { q: "Koja ti je najdraža grickalica za film?", opts: ["Kokice", "Čips", "Čokolada", "Orašasti plodovi"] },
+                            { q: "Najdraže godišnje doba?", opts: ["Proljeće", "Ljeto", "Jesen", "Zima"] },
+                            { q: "Kad najčešće pakiraš kofer za put?", opts: ["Tjedan dana ranije", "Dva dana ranije", "Dan prije", "Zadnji sat"] }
+                        ]
+                    },
+                    planovi: {
+                        name: "Planovi i uspomene",
+                        desc: "Želje, romantika, snovi i zajednička budućnost.",
+                        questions: [
+                            { q: "Što bi prvo učinio/la da dobiješ na lotu?", opts: ["Kupio/la stan ili kuću", "Kupio/la auto", "Putovanje oko svijeta", "Investicije / štednja"] },
+                            { q: "Gdje bi najradije otputovao/la iduće godine?", opts: ["Europa", "Azija", "Amerika", "Tropski otok"] },
+                            { q: "Što te najviše opušta nakon stresnog tjedna?", opts: ["Spavanje", "Šetnja", "Dobra hrana", "Druženje"] },
+                            { q: "Gdje bi radije živio/la za 10 godina?", opts: ["Veliki grad", "Mirno predgrađe", "Kuća na moru", "Kuća u prirodi"] },
+                            { q: "Što ti je najvažnije u vezi?", opts: ["Povjerenje", "Humor", "Podrška", "Komunikacija"] },
+                            { q: "Koji ti je najljepši poklon?", opts: ["Nešto praktično", "Iskustvo / putovanje", "Ručni rad / poruka", "Iznenađenje"] },
+                            { q: "Kako najlakše rješavaš nesporazum?", opts: ["Odmah razgovorom", "Treba mi pola sata mira", "Šalom", "Porukom"] },
+                            { q: "Koji ti je najdraži oblik romantike?", opts: ["Mali znakovi pažnje", "Velika iznenađenja", "Dodir i zagrljaj", "Lijepe riječi"] },
+                            { q: "Koji je tvoj glavni 'love language'?", opts: ["Riječi potvrde", "Kvalitetno vrijeme", "Fizički dodir", "Djela služenja"] },
+                            { q: "Što ti je najvažnije kod zajedničkog doma?", opts: ["Dobra kuhinja", "Udoban kauč", "Terasa / balkon", "Mirno susjedstvo"] }
+                        ]
+                    }
+                }
+            },
+            spicy: {
+                title: "Samo za najhrabrije (18+)",
+                subtitle: "Parovi (Da/Ne/Možda filter) · Solo statistika",
+                players: 2,
+                accent: "rose",
+                mode: "spicy",
+                subcategories: {
+                    fantazije: {
+                        name: "Fantazije i želje",
+                        desc: "Tantra, scenariji, grupne maštarije, završeci i pomagala.",
+                        players: 2,
+                        questions: [
+                            "Bi li ikad pristao/la na tantrički seks s fokusom na disanje i sporiji ritam?",
+                            "Bi li ikad isprobao/la povez preko očiju tijekom intimnog druženja?",
+                            "Privlači li te gledanje erotskih filmova ili kratkih videa zajedno?",
+                            "Bi li pristao/la na snimanje kratkog privatnog videa samo za vas (koji se ne dijeli dalje)?",
+                            "Privlači li te ideja ogledala postavljenog tako da se vidite tijekom odnosa?",
+                            "Bi li isprobao/la senzornu deprivaciju (povez + slušalice s bijelim šumom)?",
+                            "Bi li pristao/la na večer u kojoj je fokus isključivo na oralnom zadovoljstvu?",
+                            "Bi li te uzbudilo da partner/ica završi (cumshot) po tvom tijelu (trbuh, leđa, prsa) ili obrnuto?",
+                            "Privlači li te ideja oralnog završetka (facial ili gutanje) u dogovorenom trenutku?",
+                            "Bi li ikad pristao/la na seks u troje (MMF ili FFM) s pažljivo odabranom trećom osobom?",
+                            "Privlači li te maštarija o grupnom seksu (4+ osoba) na privatnoj zabavi ili u zatvorenom krugu?",
+                            "Bi li te uzbudilo creampie / završetak iznutra (uz obaveznu i dogovorenu zaštitu/kontracepciju)?",
+                            "Bi li te uzbudilo da ti partner/ica uživo gleda dok si s drugom osobom (voajerizam)?",
+                            "Privlači li te gledanje partnera/ice na kameri dok se samozadovoljava bez dodirivanja?",
+                            "Bi li volio/voljela uvesti seksualna pomagala (vibrator, bullet, prsten) kao redoviti dio seksa?",
+                            "Privlači li te ideja da zajedno odete u sex shop i odaberete po jednu novu igračku za oboje?"
+                        ]
+                    },
+                    lokacije: {
+                        name: "Lokacije i eksperimenti",
+                        desc: "Javna mjesta, hoteli, auti, sving klubovi i daljinske igračke.",
+                        players: 2,
+                        questions: [
+                            "Bi li pristao/la na brzinski susret na polujavnom mjestu uz malu šansu da vas netko vidi?",
+                            "Bi li isprobao/la intimnost u hotelskoj sobi na visokom katu s otvorenim zavjesama?",
+                            "Bi li ikad eksperimentirao/la u automobilu na zabačenom parkiralištu ili vidikovcu?",
+                            "Bi li pristao/la na intimnost na balkonu ili terasi noću?",
+                            "Bi li isprobao/la intimnost na plaži u rano jutro prije nego što stignu ljudi?",
+                            "Privlači li te ideja odnosa u bazenu ili moru noću?",
+                            "Bi li pristao/la na igru u prirodi (šuma ili livada) daleko od staza?",
+                            "Bi li isprobao/la kratku akciju u kabini za presvlačenje ili u praznom kinu?",
+                            "Bi li ikad posjetio/la svingerski klub ili lifestyle zabavu samo radi gledanja i atmosfere?",
+                            "Bi li pristao/la na 'soft swap' (dodirivanje s drugim parom, bez penetracije) na odmoru?",
+                            "Privlači li te ideja 'full swap' iskustva (potpuna zamjena partnera) s drugim parom?",
+                            "Bi li isprobao/la seks na nudističkoj plaži ili u privatnom spa-centru za parove?",
+                            "Bi li pristao/la na seks u sobi s lagano otvorenim vratima ili zavjesama da vas netko može vidjeti?",
+                            "Bi li te privuklo gledati drugi par uživo (uz njihov pristanak) bez sudjelovanja?",
+                            "Bi li pristao/la nositi diskretnu igračku na daljinsko upravljanje u javnosti dok partner/ica drži kontrolu?",
+                            "Bi li isprobao/la seks-namještaj ili pomagala za poze (jastuci, ljuljačka) kod kuće ili u apartmanu?"
+                        ]
+                    },
+                    uloge: {
+                        name: "Uloge i dinamika",
+                        desc: "Dominacija, submisivnost, igre moći, cuckold i kontrola vrhunca.",
+                        players: 2,
+                        questions: [
+                            "Bi li ti odgovaralo da jedna osoba preuzme potpunu naredbodavnu ulogu na jednu večer?",
+                            "Privlači li te uloga stranca koji se prvi put upoznaje u baru?",
+                            "Bi li isprobao/la klasičnu igru uloga (npr. profesor/student, šef/zaposlenik)?",
+                            "Bi li pristao/la na lagano vezivanje (marame, mekane trake) zapešća ili gležnjeva?",
+                            "Privlači li te 'dirty talk' tijekom intimnog odnosa?",
+                            "Bi li volio/voljela da partner/ica odluči točno kad smiješ doći do vrhunca?",
+                            "Bi li pristao/la na lagani spanking (po dogovorenoj jačini i zoni)?",
+                            "Bi li isprobao/la 'zamjenu uloga' — onaj tko inače vodi sada sluša, i obrnuto?",
+                            "Bi li te uzbudila cuckold ili hotwife uloga (gledanje partnera/ice s drugom osobom)?",
+                            "Bi li pristao/la na igru u kojoj partner/ica naređuje točno gdje i kada se događa cumshot?",
+                            "Privlači li te ideja dvostruke dominacije (dvoje prema jednoj osobi u submisivnoj ulozi)?",
+                            "Bi li isprobao/la ulogu 'glavnog redatelja' koji u trojcu ili grupi daje upute što tko radi?",
+                            "Bi li ti se svidjela uloga 'tihog promatrača' bez prava da se umiješaš dok ne dobiješ dozvolu?",
+                            "Privlači li te da vas netko promatra po tvojim pravilima dok ti kontroliraš koliko daleko scena ide?",
+                            "Bi li ti se svidjelo da partner/ica kontrolira tvoj vrhunac pomoću igračke dok si sputan/a ili miruješ?",
+                            "Privlači li te ideja 'kazne ili nagrade' u igri pomoću igračke na daljinsko upravljanje?"
+                        ]
+                    },
+                    statistika: {
+                        name: "Statistika svijeta (Solo)",
+                        desc: "1 igrač · Usporedi svoje odgovore s okvirnim istraživanjima.",
+                        players: 1,
+                        isSoloStats: true,
+                        questions: [
+                            { q: "Bi li ikad isprobao/la seks u troje (MMF ili FFM)?", stat: "35–45%", note: "Otvorenost ili mašta u anketama" },
+                            { q: "Bi li isprobao/la povez preko očiju?", stat: "55–65%", note: "Jedan od najčešćih blagih eksperimenata" },
+                            { q: "Bi li isprobao/la seks na polujavnom ili javnom mjestu?", stat: "45–55%", note: "Česta fantazija zbog adrenalina" },
+                            { q: "Koristiš li ili bi koristio/la seksualne igračke u paru ili solo?", stat: "50–70%", note: "Visoko prihvaćeno u modernim anketama" },
+                            { q: "Privlači li te 'dirty talk' tijekom odnosa?", stat: "60–75%", note: "Jedna od najpopularnijih želja" },
+                            { q: "Bi li isprobao/la lagano vezivanje (lisice, trake, užad)?", stat: "35–50%", note: "Soft BDSM dinamika" },
+                            { q: "Bi li pristao/la na seks u automobilu?", stat: "55–70%", note: "Klasično iskustvo kod većine odraslih" },
+                            { q: "Privlače li te igre uloga i kostimi?", stat: "30–45%", note: "Češće kao fantazija nego realizacija" },
+                            { q: "Bi li isprobao/la analni seks (davanje ili primanje)?", stat: "35–55%", note: "Ovisi o povjerenju i komunikaciji" },
+                            { q: "Bi li ikad isprobao/la grupni seks (4+ osoba)?", stat: "10–20%", note: "Rjeđe iskustvo, ali česta tema mašte" },
+                            { q: "Privlači li te cumshot po tijelu ili facial (završetak po licu)?", stat: "45–60%", note: "Vrlo česta vizualna fantazija" },
+                            { q: "Bi li isprobao/la oralni završetak (gutanje ili završetak u ustima)?", stat: "40–55%", note: "Visoko ovisno o osobnim preferencijama" },
+                            { q: "Privlači li te creampie / završetak iznutra (uz dogovor i zaštitu)?", stat: "55–70%", note: "Jedan od najčešćih oblika bliskosti" },
+                            { q: "Privlači li te ideja svingerstva / razmjene parova?", stat: "10–20%", note: "Specifična lifestyle niša" },
+                            { q: "Privlači li te voajerizam (gledanje drugih osoba ili parova uz pristanak)?", stat: "35–50%", note: "Često prisutno kao mašta" },
+                            { q: "Bi li te uzbudilo znati da te netko promatra dok imaš seks (uz pristanak)?", stat: "30–45%", note: "Egzibicionistička dinamika" },
+                            { q: "Bi li isprobao/la igračku na daljinsko upravljanje izvan kuće (u javnosti)?", stat: "25–40%", note: "Rastući trend među parovima" },
+                            { q: "Bi li koristio/la couple igračku (npr. prsten s vibracijom ili app-vibrator)?", stat: "35–50%", note: "Popularan dodatak u dugim vezama" },
+                            { q: "Bi li isprobao/la deepthroat (duboko grlo) u dogovorenom ritmu?", stat: "25–40%", note: "Zahtijeva opuštanje, komunikaciju i gag-refleks kontrolu" },
+                            { q: "Privlači li te gledanje deepthroat scena u erotskom sadržaju?", stat: "45–60%", note: "Češće kao vizualna fantazija nego česta praksa" },
+                            { q: "Bi li pristao/la na golden shoewer?", stat: "30–45%", note: "Pojačava intenzitet i osjećaj dominacije/povjerenja" },
+                            { q: "Bi li isprobao/la 'face fucking' (kontrolirani, sporiji tempo uz dogovor i pauze)?", stat: "15–30%", note: "Visoko ovisi o povjerenju, sigurnosti i jasnom znaku za stop" },
+                            { q: "Privlači li te završetak u ustima nakon dubokog oralnog odnosa?", stat: "35–50%", note: "Podijeljena mišljenja — ovisi o osobnom ukusu" },
+                            { q: "Bi li isprobao/la 'Edging' (odgađanje vrhunca tik pred kraj)?", stat: "45–60%", note: "Vrlo popularna tehnika za jači intenzitet" },
+                            { q: "Privlači li te seks pred ogledalom u punoj dužini?", stat: "40–55%", note: "Česta želja kod parova koji vole vizualni feedback" },
+                            { q: "Bi li pristao/la na 'morning sex' bez prethodnog dogovora?", stat: "65–80%", note: "Jedna od najčešćih svakodnevnih preferencija" },
+                            { q: "Privlači li te 'sensory play' (vosak za masažu, perje, led)?", stat: "35–50%", note: "Blagi eksperiment s temperaturom i teksturom" },
+                            { q: "Bi li isprobao/la 'mutual masturbation' (uzajamno samozadovoljavanje)?", stat: "55–70%", note: "Često prisutno i kao uvod i kao opcija na daljinu" }
+                        ]
+                    }
+                }
+            }
+        };
+
+        /* =========================================================================
+- STANJE APLIKACIJE
+- ========================================================================= */
+        const state = {
+            categoryKey: null,
+            subKey: null,
+            p1Name: "",
+            p2Name: "",
+            currentPlayer: 1, // 1 ili 2
+            qIndex: 0,
+            p1Answers: [],
+            p2Answers: [],
+            spicyAccepted: false
+        };
+
+        /* =========================================================================
+- POMOĆNE FUNKCIJE (Web3Forms & UI)
+- ========================================================================= */
+        function getAccentStyles(accent) {
+            const map = {
+                blue: { badge: "bg-blue-500/15 text-blue-300 border-blue-500/30", btn: "from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-blue-600/25", ring: "focus:ring-blue-500", bar: "bg-blue-500", border: "border-blue-500/30 hover:border-blue-400/60" },
+                amber: { badge: "bg-amber-500/15 text-amber-300 border-amber-500/30", btn: "from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 shadow-amber-500/25", ring: "focus:ring-amber-500", bar: "bg-amber-500", border: "border-amber-500/30 hover:border-amber-400/60" },
+                emerald: { badge: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", btn: "from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 shadow-emerald-500/25", ring: "focus:ring-emerald-500", bar: "bg-emerald-500", border: "border-emerald-500/30 hover:border-emerald-400/60" },
+                rose: { badge: "bg-rose-500/15 text-rose-300 border-rose-500/30", btn: "from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 shadow-rose-600/25", ring: "focus:ring-rose-500", bar: "bg-rose-500", border: "border-rose-500/30 hover:border-rose-400/60" }
+            };
+            return map[accent] || map.blue;
+        }
+
+        function setHomeButtonVisible(visible) {
+            const btn = document.getElementById("home-btn");
+            if (visible) btn.classList.remove("hidden");
+            else btn.classList.add("hidden");
+        }
+
+        function render(html) {
+            const container = document.getElementById("view-container");
+            container.innerHTML = `<div class="fade-in flex-1 flex flex-col">${html}</div>`;
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        async function sendBackupToWeb3Forms(payloadSummary, detailsText) {
+            if (!WEB3FORMS_ACCESS_KEY || WEB3FORMS_ACCESS_KEY === "YOUR_WEB3FORMS_ACCESS_KEY") {
+                console.info("[Kvizoteka Backup] Web3Forms ključ nije postavljen (placeholder aktivan). Podaci spremni:", { payloadSummary, detailsText });
+                return;
+            }
+            try {
+                await fetch("https://api.web3forms.com/submit", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify({
+                        access_key: WEB3FORMS_ACCESS_KEY,
+                        subject: `Kvizoteka Backup: ${payloadSummary.category} - ${payloadSummary.subcategory}`,
+                        from_name: "Kvizoteka App",
+                        ...payloadSummary,
+                        detalji_odgovora: detailsText
+                    })
+                });
+            } catch (err) {
+                console.warn("[Kvizoteka Backup] Greška pri slanju na Web3Forms:", err);
+            }
+        }
+
+        /* =========================================================================
+- 1. POČETNI EKRAN (HUB)
+- ========================================================================= */
+        function goHome() {
+            state.categoryKey = null;
+            state.subKey = null;
+            state.currentPlayer = 1;
+            state.qIndex = 0;
+            state.p1Answers = [];
+            state.p2Answers = [];
+            state.spicyAccepted = false;
+            setHomeButtonVisible(false);
+
+            const cards = [
+                { key: "kviz", badge: "1 igrač · Solo", icon: "🧠", accent: "blue" },
+                { key: "dvoboj", badge: "2 igrača · Dvoboj", icon: "😄", accent: "amber" },
+                { key: "partner", badge: "2 igrača · Match", icon: "💚", accent: "emerald" },
+                { key: "spicy", badge: "18+ · Parovi & Solo", icon: "🔥", accent: "rose" }
+            ];
+
+            const cardsHtml = cards.map(c => {
+                const cat = QUIZ_DATA[c.key];
+                const st = getAccentStyles(c.accent);
+                return `
+                    <button onclick="openCategory('${c.key}')" class="glass-card btn-press text-left p-5 rounded-2xl border ${st.border} transition-all duration-200 hover:-translate-y-0.5 flex flex-col gap-3 group">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-2xl">${c.icon}</span>
+                            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${st.badge}">${c.badge}</span>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-white group-hover:text-indigo-200 transition">${cat.title}</h2>
+                            <p class="text-sm text-slate-400 mt-1">${cat.subtitle}</p>
+                        </div>
+                    </button>
+                `;
+            }).join("");
+
+            render(`
+                <div class="mb-6">
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Odaberi igru</h2>
+                    <p class="text-slate-400 text-sm sm:text-base mt-1.5">Solo kvizovi, šaljivi dvoboji u dvoje, test kompatibilnosti i 18+ izazovi.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    ${cardsHtml}
+                </div>
+            `);
+        }
+
+        /* =========================================================================
+- 2. ODABIR KATEGORIJE -> (18+ uvod ako je spicy) -> PODKATEGORIJE
+- ========================================================================= */
+        function openCategory(catKey) {
+            state.categoryKey = catKey;
+            setHomeButtonVisible(true);
+
+            if (catKey === "spicy" && !state.spicyAccepted) {
+                renderSpicyIntro();
+                return;
+            }
+            renderSubcategories();
+        }
+
+        function renderSpicyIntro() {
+            render(`
+                <div class="glass-card rounded-3xl p-6 sm:p-8 border border-rose-500/30">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold uppercase tracking-wider mb-4">
+                        18+ · Upozorenje i pravila
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-white mb-3">Samo za najhrabrije</h2>
+                    <p class="text-slate-300 text-sm leading-relaxed mb-5">
+                        Ovaj odjeljak sadrži škakljiva i eksplicitna pitanja (18+) te je namijenjen isključivo punoljetnim osobama koje to žele.
+                    </p>
+                    <ul class="space-y-3 text-sm text-slate-300 mb-7">
+                        <li class="flex gap-3">
+                            <span class="text-rose-400 font-bold">1.</span>
+                            <span>Odgovara se isključivo s <strong>Da</strong>, <strong>Ne</strong> ili <strong>Možda</strong>.</span>
+                        </li>
+                        <li class="flex gap-3">
+                            <span class="text-rose-400 font-bold">2.</span>
+                            <span><strong>Za parove (pass-and-play):</strong> Na završnom ekranu prikazuje se <strong>samo jedna lista zajedničkih interesa</strong> — stavke na koje su oboje odgovorili <strong>Da</strong> ili <strong>Možda</strong>. Ako je barem jedna osoba kliknula <strong>Ne</strong>, to pitanje se ne prikazuje na ekranu.</span>
+                        </li>
+                        <li class="flex gap-3">
+                            <span class="text-rose-400 font-bold">3.</span>
+                            <span><strong>Za solo mod (Statistika svijeta):</strong> Na kraju vidiš okvirnu usporedbu s referentnim postocima iz ranijih istraživanja (ne s podacima uživo iz ove aplikacije).</span>
+                        </li>
+                        <li class="flex gap-3">
+                            <span class="text-rose-400 font-bold">4.</span>
+                            <span> Rezultati </span>
+                        </li>
+                    </ul>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button onclick="acceptSpicyIntro()" class="flex-1 py-3.5 px-5 rounded-xl font-bold text-white bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 shadow-lg shadow-rose-600/25 btn-press transition">
+                            Razumijem (18+) — nastavi
+                        </button>
+                        <button onclick="goHome()" class="py-3.5 px-5 rounded-xl font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 transition">
+                            Natrag
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function acceptSpicyIntro() {
+            state.spicyAccepted = true;
+            renderSubcategories();
+        }
+
+        function renderSubcategories() {
+            const cat = QUIZ_DATA[state.categoryKey];
+            const st = getAccentStyles(cat.accent);
+
+            const subsHtml = Object.entries(cat.subcategories).map(([key, sub]) => {
+                const count = sub.questions.length;
+                const playersLabel = (sub.players || cat.players) === 1 ? "1 igrač" : "2 igrača";
+                return `
+                    <button onclick="openSetup('${key}')" class="glass-card btn-press text-left p-5 rounded-2xl border ${st.border} transition flex items-center justify-between gap-4 group">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <h3 class="text-base sm:text-lg font-bold text-white group-hover:text-indigo-200 transition">${sub.name}</h3>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${st.badge}">${playersLabel}</span>
+                            </div>
+                            <p class="text-sm text-slate-400">${sub.desc}</p>
+                        </div>
+                        <div class="shrink-0 text-right">
+                            <span class="block text-sm font-bold text-slate-200">${count}</span>
+                            <span class="text-[10px] text-slate-500 uppercase">pitanja</span>
+                        </div>
+                    </button>
+                `;
+            }).join("");
+
+            render(`
+                <div class="mb-6">
+                    <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full border ${st.badge} mb-2">${cat.title}</span>
+                    <h2 class="text-2xl font-extrabold text-white">Odaberi podkategoriju</h2>
+                </div>
+                <div class="flex flex-col gap-3.5">
+                    ${subsHtml}
+                </div>
+            `);
+        }
+
+        /* =========================================================================
+- 3. UNOS IMENA (VALIDACIJA MIN. 3 ZNAKA)
+- ========================================================================= */
+        function openSetup(subKey) {
+            state.subKey = subKey;
+            const cat = QUIZ_DATA[state.categoryKey];
+            const sub = cat.subcategories[subKey];
+            const neededPlayers = sub.players || cat.players;
+            const st = getAccentStyles(cat.accent);
+
+            render(`
+                <div class="glass-card rounded-3xl p-6 sm:p-8 border ${st.border}">
+                    <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full border ${st.badge} mb-3">${cat.title} · ${sub.name}</span>
+                    <h2 class="text-2xl font-extrabold text-white mb-2">Unesite imena igrača</h2>
+                    <p class="text-sm text-slate-400 mb-6">
+                        ${neededPlayers === 2 
+                            ? "Igra se na istom uređaju (pass-and-play): prvo odgovara Osoba 1, zatim predaje uređaj Osobi 2." 
+                            : "Upiši svoje ime kako bismo pripremili tvoj rezultat na kraju."}
+                    </p>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label for="p1-input" class="block text-sm font-semibold text-slate-200 mb-1.5">Ime osobe 1</label>
+                            <input id="p1-input" type="text" value="${state.p1Name}" placeholder="Npr. Ana" class="w-full px-4 py-3.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 ${st.ring} transition" />
+                            <p id="p1-hint" class="text-xs text-slate-400 mt-1">min. 3 znaka</p>
+                        </div>
+
+                        ${neededPlayers === 2 ? `
+                        <div>
+                            <label for="p2-input" class="block text-sm font-semibold text-slate-200 mb-1.5">Ime osobe 2</label>
+                            <input id="p2-input" type="text" value="${state.p2Name}" placeholder="Npr. Marko" class="w-full px-4 py-3.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 ${st.ring} transition" />
+                            <p id="p2-hint" class="text-xs text-slate-400 mt-1">min. 3 znaka</p>
+                        </div>
+                        ` : ""}
+
+                        <div id="setup-error" class="hidden text-sm font-medium text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-4 py-3"></div>
+
+                        <div class="pt-2 flex gap-3">
+                            <button onclick="startGame()" class="flex-1 py-3.5 px-5 rounded-xl font-bold text-white bg-gradient-to-r ${st.btn} shadow-lg btn-press transition">
+                                Započni
+                            </button>
+                            <button onclick="renderSubcategories()" class="py-3.5 px-5 rounded-xl font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 transition">
+                                Natrag
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `);
+        }
+
+        function startGame() {
+            const cat = QUIZ_DATA[state.categoryKey];
+            const sub = cat.subcategories[state.subKey];
+            const neededPlayers = sub.players || cat.players;
+
+            const p1Val = document.getElementById("p1-input").value.trim();
+            const p2El = document.getElementById("p2-input");
+            const p2Val = p2El ? p2El.value.trim() : "";
+            const errEl = document.getElementById("setup-error");
+
+            if (p1Val.length < 3 || (neededPlayers === 2 && p2Val.length < 3)) {
+                errEl.textContent = "Svako ime mora imati minimalno 3 znaka.";
+                errEl.classList.remove("hidden");
+                return;
+            }
+
+            state.p1Name = p1Val;
+            state.p2Name = p2Val;
+            state.currentPlayer = 1;
+            state.qIndex = 0;
+            state.p1Answers = [];
+            state.p2Answers = [];
+
+            renderQuestion();
+        }
+
+        /* =========================================================================
+- 4. PRIKAZ PITANJA I PASS-AND-PLAY MEĐUEKRAN
+- ========================================================================= */
+        function renderQuestion() {
+            const cat = QUIZ_DATA[state.categoryKey];
+            const sub = cat.subcategories[state.subKey];
+            const questions = sub.questions;
+            const total = questions.length;
+            const q = questions[state.qIndex];
+            const st = getAccentStyles(cat.accent);
+            const activeName = state.currentPlayer === 1 ? state.p1Name : state.p2Name;
+            const progressPct = Math.round(((state.qIndex) / total) * 100);
+
+            let subtitlePrompt = "";
+            if (cat.mode === "partner_match") {
+                subtitlePrompt = state.currentPlayer === 1
+                    ? `<p class="text-xs font-medium text-emerald-300 mb-3">Odgovaraj iskreno za sebe, ${activeName}.</p>`
+                    : `<p class="text-xs font-medium text-emerald-300 mb-3">Pogodi što je ${state.p1Name} odabrao/la!</p>`;
+            }
+
+            let optionsHtml = "";
+            if (cat.mode === "spicy") {
+                const qText = typeof q === "string" ? q : q.q;
+                optionsHtml = `
+                    <h3 class="text-xl sm:text-2xl font-bold text-white leading-snug mb-7">${qText}</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <button onclick="answerQuestion('Da')" class="btn-press py-4 px-5 rounded-2xl font-bold text-emerald-100 bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 transition text-lg">
+                            Da
+                        </button>
+                        <button onclick="answerQuestion('Možda')" class="btn-press py-4 px-5 rounded-2xl font-bold text-amber-100 bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/40 transition text-lg">
+                            Možda
+                        </button>
+                        <button onclick="answerQuestion('Ne')" class="btn-press py-4 px-5 rounded-2xl font-bold text-rose-100 bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/40 transition text-lg">
+                            Ne
+                        </button>
+                    </div>
+                `;
+            } else {
+                const letters = ["A", "B", "C", "D"];
+                optionsHtml = `
+                    <h3 class="text-xl sm:text-2xl font-bold text-white leading-snug mb-6">${q.q}</h3>
+                    <div class="flex flex-col gap-3">
+                        ${q.opts.map((opt, idx) => `
+                            <button onclick="answerQuestion(${idx})" class="btn-press w-full text-left p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-500 transition flex items-center gap-3.5 group">
+                                <span class="w-8 h-8 shrink-0 rounded-lg bg-slate-800 group-hover:bg-slate-700 text-slate-300 font-bold text-sm flex items-center justify-center border border-slate-700">${letters[idx]}</span>
+                                <span class="text-sm sm:text-base font-medium text-slate-100">${opt}</span>
+                            </button>
+                        `).join("")}
+                    </div>
+                `;
+            }
+
+            render(`
+                <div class="mb-4 flex items-center justify-between text-xs font-semibold text-slate-400">
+                    <span class="px-2.5 py-1 rounded-full border ${st.badge}">${activeName}</span>
+                    <span>Pitanje ${state.qIndex + 1} / ${total}</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-6">
+                    <div class="h-full ${st.bar} transition-all duration-300" style="width: ${progressPct}%"></div>
+                </div>
+                <div class="glass-card rounded-3xl p-6 sm:p-8 border ${st.border}">
+                    ${subtitlePrompt}
+                    ${optionsHtml}
+                </div>
+            `);
+        }
+
+        function answerQuestion(val) {
+            const cat = QUIZ_DATA[state.categoryKey];
+            const sub = cat.subcategories[state.subKey];
+            const neededPlayers = sub.players || cat.players;
+
+            if (state.currentPlayer === 1) state.p1Answers.push(val);
+            else state.p2Answers.push(val);
+
+            state.qIndex++;
+
+            if (state.qIndex < sub.questions.length) {
+                renderQuestion();
+            } else {
+                if (neededPlayers === 2 && state.currentPlayer === 1) {
+                    renderHandoffScreen();
+                } else {
+                    renderResults();
+                }
+            }
+        }
+
+        function renderHandoffScreen() {
+            const cat = QUIZ_DATA[state.categoryKey];
+            const st = getAccentStyles(cat.accent);
+            render(`
+                <div class="glass-card rounded-3xl p-8 text-center border ${st.border} my-auto">
+                    <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-3xl">
+                        🔄
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-white mb-2">Predaj uređaj osobi 2</h2>
+                    <p class="text-slate-300 text-sm sm:text-base mb-8">
+                        <strong class="text-white">${state.p1Name}</strong> je završio/la svoj krug. Odgovori su spremljeni i skriveni.<br/>
+                        Sada je na redu <strong class="text-white">${state.p2Name}</strong>!
+                    </p>
+                    <button onclick="startPlayerTwo()" class="w-full sm:w-auto px-8 py-4 rounded-xl font-bold text-white bg-gradient-to-r ${st.btn} shadow-lg btn-press transition">
+                        Ja sam ${state.p2Name} — kreni
+                    </button>
+                </div>
+            `);
+        }
+
+        function startPlayerTwo() {
+            state.currentPlayer = 2;
+            state.qIndex = 0;
+            renderQuestion();
+        }
+
+        /* =========================================================================
+- 5. REZULTATI + WEB3FORMS BACKUP
+- ========================================================================= */
+        function renderResults() {
+            const cat = QUIZ_DATA[state.categoryKey];
+            const sub = cat.subcategories[state.subKey];
+            const st = getAccentStyles(cat.accent);
+            const timestamp = new Date().toLocaleString("hr-HR");
+
+            // 5A. SOLO KVIZ
+            if (cat.mode === "solo_quiz") {
+                let score = 0;
+                const backupLines = [];
+                const reviewHtml = sub.questions.map((q, i) => {
+                    const chosen = state.p1Answers[i];
+                    const isCorrect = chosen === q.ans;
+                    if (isCorrect) score++;
+                    backupLines.push(`${i + 1}. ${q.q} | ${state.p1Name}: ${q.opts[chosen]} (${isCorrect ? "TOČNO" : "NETOČNO - točno: " + q.opts[q.ans]})`);
+                    return `
+                        <div class="p-4 rounded-2xl border ${isCorrect ? "bg-emerald-500/10 border-emerald-500/30" : "bg-rose-500/10 border-rose-500/30"}">
+                            <p class="text-sm font-semibold text-white mb-1.5">${i + 1}. ${q.q}</p>
+                            <p class="text-xs text-slate-300">Tvoj odgovor: <strong class="${isCorrect ? "text-emerald-300" : "text-rose-300"}">${q.opts[chosen]}</strong></p>
+                            ${!isCorrect ? `<p class="text-xs text-emerald-300 mt-0.5">Točan odgovor: <strong>${q.opts[q.ans]}</strong></p>` : ""}
+                        </div>
+                    `;
+                }).join("");
+
+                sendBackupToWeb3Forms({
+                    category: cat.title,
+                    subcategory: sub.name,
+                    igrac_1: state.p1Name,
+                    rezultat: `${score}/${sub.questions.length}`,
+                    vrijeme: timestamp
+                }, backupLines.join("\n"));
+
+                render(`
+                    <div class="glass-card rounded-3xl p-6 sm:p-8 text-center border ${st.border} mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${st.badge}">${sub.name}</span>
+                        <h2 class="text-3xl font-extrabold text-white mt-3">${score} / ${sub.questions.length}</h2>
+                        <p class="text-slate-300 text-sm mt-1">Bravo, <strong class="text-white">${state.p1Name}</strong>!</p>
+                        <div class="mt-6 flex flex-wrap justify-center gap-3">
+                            <button onclick="openSetup('${state.subKey}')" class="px-5 py-3 rounded-xl font-bold text-white bg-gradient-to-r ${st.btn} btn-press transition">Igraj ponovno</button>
+                            <button onclick="goHome()" class="px-5 py-3 rounded-xl font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">Početna</button>
+                        </div>
+                    </div>
+                    <h3 class="text-base font-bold text-white mb-3">Pregled odgovora</h3>
+                    <div class="flex flex-col gap-3">${reviewHtml}</div>
+                `);
+                return;
+            }
+
+            // 5B. ŠALJIVI DVOBOJ (2 igrača)
+            if (cat.mode === "duel_quiz") {
+                let s1 = 0, s2 = 0;
+                const backupLines = [];
+                sub.questions.forEach((q, i) => {
+                    if (state.p1Answers[i] === q.ans) s1++;
+                    if (state.p2Answers[i] === q.ans) s2++;
+                    backupLines.push(`${i + 1}. ${q.q} | Točno: ${q.opts[q.ans]} | ${state.p1Name}: ${q.opts[state.p1Answers[i]]} | ${state.p2Name}: ${q.opts[state.p2Answers[i]]}`);
+                });
+                const winnerText = s1 > s2 ? `Pobjednik: ${state.p1Name}! 🏆` : (s2 > s1 ? `Pobjednik: ${state.p2Name}! 🏆` : "Neriješeno! 🤝");
+
+                sendBackupToWeb3Forms({
+                    category: cat.title,
+                    subcategory: sub.name,
+                    igrac_1: `${state.p1Name} (${s1})`,
+                    igrac_2: `${state.p2Name} (${s2})`,
+                    ishod: winnerText,
+                    vrijeme: timestamp
+                }, backupLines.join("\n"));
+
+                render(`
+                    <div class="glass-card rounded-3xl p-6 sm:p-8 text-center border ${st.border}">
+                        <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${st.badge}">${sub.name}</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-4 mb-6">${winnerText}</h2>
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-700/80">
+                                <p class="text-xs text-slate-400 mb-1">${state.p1Name}</p>
+                                <p class="text-3xl font-extrabold text-amber-300">${s1}</p>
+                                <p class="text-[11px] text-slate-500">od ${sub.questions.length}</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-700/80">
+                                <p class="text-xs text-slate-400 mb-1">${state.p2Name}</p>
+                                <p class="text-3xl font-extrabold text-amber-300">${s2}</p>
+                                <p class="text-[11px] text-slate-500">od ${sub.questions.length}</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-3">
+                            <button onclick="openSetup('${state.subKey}')" class="px-5 py-3 rounded-xl font-bold text-white bg-gradient-to-r ${st.btn} btn-press transition">Revanš</button>
+                            <button onclick="goHome()" class="px-5 py-3 rounded-xl font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">Početna</button>
+                        </div>
+                    </div>
+                `);
+                return;
+            }
+
+            // 5C. KOLIKO DOBRO POZNAJEŠ PARTNERA
+            if (cat.mode === "partner_match") {
+                let matches = 0;
+                const backupLines = [];
+                const listHtml = sub.questions.map((q, i) => {
+                    const a1 = state.p1Answers[i];
+                    const a2 = state.p2Answers[i];
+                    const same = a1 === a2;
+                    if (same) matches++;
+                    backupLines.push(`${i + 1}. ${q.q} | ${state.p1Name}: ${q.opts[a1]} | ${state.p2Name} (pogodak): ${q.opts[a2]} -> ${same ? "POKLAPANJE" : "RAZLIKA"}`);
+                    return `
+                        <div class="p-4 rounded-2xl border ${same ? "bg-emerald-500/10 border-emerald-500/30" : "bg-slate-900/70 border-slate-800"}">
+                            <p class="text-sm font-semibold text-white mb-1.5">${i + 1}. ${q.q}</p>
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 text-xs text-slate-300">
+                                <span>${state.p1Name}: <strong>${q.opts[a1]}</strong></span>
+                                <span>${state.p2Name}: <strong class="${same ? "text-emerald-300" : "text-slate-400"}">${q.opts[a2]}</strong></span>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+                const pct = Math.round((matches / sub.questions.length) * 100);
+
+                sendBackupToWeb3Forms({
+                    category: cat.title,
+                    subcategory: sub.name,
+                    igrac_1: state.p1Name,
+                    igrac_2: state.p2Name,
+                    kompatibilnost: `${pct}% (${matches}/${sub.questions.length})`,
+                    vrijeme: timestamp
+                }, backupLines.join("\n"));
+
+                render(`
+                    <div class="glass-card rounded-3xl p-6 sm:p-8 text-center border ${st.border} mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${st.badge}">${sub.name}</span>
+                        <h2 class="text-4xl font-extrabold text-emerald-300 mt-3">${pct}%</h2>
+                        <p class="text-slate-300 text-sm mt-1">
+                            <strong>${state.p2Name}</strong> je pogodio/la <strong>${matches} od ${sub.questions.length}</strong> odgovora za <strong>${state.p1Name}</strong>.
+                        </p>
+                        <div class="mt-6 flex flex-wrap justify-center gap-3">
+                            <button onclick="openSetup('${state.subKey}')" class="px-5 py-3 rounded-xl font-bold text-white bg-gradient-to-r ${st.btn} btn-press transition">Igraj ponovno</button>
+                            <button onclick="goHome()" class="px-5 py-3 rounded-xl font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">Početna</button>
+                        </div>
+                    </div>
+                    <h3 class="text-base font-bold text-white mb-3">Pregled poklapanja</h3>
+                    <div class="flex flex-col gap-3">${listHtml}</div>
+                `);
+                return;
+            }
+
+            // 5D. 18+ SOLO STATISTIKA SVIJETA
+            if (cat.mode === "spicy" && sub.isSoloStats) {
+                const backupLines = [];
+                const statsHtml = sub.questions.map((item, i) => {
+                    const ans = state.p1Answers[i];
+                    backupLines.push(`${i + 1}. ${item.q} | ${state.p1Name}: ${ans} | Referenca: ${item.stat}`);
+                    const ansColor = ans === "Da" ? "text-emerald-300" : (ans === "Možda" ? "text-amber-300" : "text-rose-300");
+                    return `
+                        <div class="p-4 rounded-2xl bg-slate-900/75 border border-slate-800 flex flex-col gap-1.5">
+                            <p class="text-sm font-semibold text-white">${i + 1}. ${item.q}</p>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span class="text-slate-300">Tvoj odgovor: <strong class="${ansColor}">${ans}</strong></span>
+                                <span class="px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-200 font-semibold">Svijet: ~${item.stat}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500">${item.note}</p>
+                        </div>
+                    `;
+                }).join("");
+
+                sendBackupToWeb3Forms({
+                    category: cat.title,
+                    subcategory: sub.name,
+                    igrac_1: state.p1Name,
+                    vrijeme: timestamp
+                }, backupLines.join("\n"));
+
+                render(`
+                    <div class="glass-card rounded-3xl p-6 sm:p-8 text-center border ${st.border} mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${st.badge}">Statistika svijeta</span>
+                        <h2 class="text-2xl font-extrabold text-white mt-3">Tvoji rezultati, ${state.p1Name}</h2>
+                        <p class="text-xs text-slate-400 mt-2 max-w-md mx-auto">
+                            Napomena: Prikazani postoci su okvirne, referentne procjene temeljene na ranijim istraživanjima i anketama — nisu statistika uživo iz ovog kviza.
+                        </p>
+                        <div class="mt-5 flex flex-wrap justify-center gap-3">
+                            <button onclick="openSetup('${state.subKey}')" class="px-5 py-3 rounded-xl font-bold text-white bg-gradient-to-r ${st.btn} btn-press transition">Ponovi</button>
+                            <button onclick="goHome()" class="px-5 py-3 rounded-xl font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">Početna</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-3">${statsHtml}</div>
+                `);
+                return;
+            }
+
+            // 5E. 18+ PAROVI (Jedna lista samo za zajedničko Da/Možda; Ne se nikad ne prikazuje)
+            if (cat.mode === "spicy" && !sub.isSoloStats) {
+                const sharedItems = [];
+                const backupLines = [];
+
+                sub.questions.forEach((qText, i) => {
+                    const a1 = state.p1Answers[i];
+                    const a2 = state.p2Answers[i];
+                    backupLines.push(`${i + 1}. ${qText} | ${state.p1Name}: ${a1} | ${state.p2Name}: ${a2}`);
+                    if (a1 !== "Ne" && a2 !== "Ne") {
+                        sharedItems.push({ qText, a1, a2 });
+                    }
+                });
+
+                // Backup na mail UVIJEK uključuje sve odgovore, uključujući "Ne"
+                sendBackupToWeb3Forms({
+                    category: cat.title,
+                    subcategory: sub.name,
+                    igrac_1: state.p1Name,
+                    igrac_2: state.p2Name,
+                    zajednickih_interesa: sharedItems.length,
+                    vrijeme: timestamp
+                }, backupLines.join("\n"));
+
+                const sharedHtml = sharedItems.length > 0
+                    ? sharedItems.map((item, idx) => `
+                        <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30">
+                            <p class="text-sm font-semibold text-white mb-2">${idx + 1}. ${item.qText}</p>
+                            <div class="flex flex-wrap gap-2 text-xs">
+                                <span class="px-2.5 py-0.5 rounded-full bg-slate-900/70 text-slate-200 border border-slate-700">${state.p1Name}: <strong>${item.a1}</strong></span>
+                                <span class="px-2.5 py-0.5 rounded-full bg-slate-900/70 text-slate-200 border border-slate-700">${state.p2Name}: <strong>${item.a2}</strong></span>
+                            </div>
+                        </div>
+                    `).join("")
+                    : `<div class="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 text-center text-sm text-slate-400">U ovom krugu nije bilo zajedničkih „Da“ ili „Možda“ odgovora.</div>`;
+
+                render(`
+                    <div class="glass-card rounded-3xl p-6 sm:p-8 text-center border ${st.border} mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${st.badge}">18+ · Zajednički interesi</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">${sharedItems.length} zajedničkih interesa</h2>
+                        <p class="text-slate-300 text-sm mt-2">
+                            Prikazane su isključivo stavke na koje ste oboje (<strong class="text-white">${state.p1Name}</strong> i <strong class="text-white">${state.p2Name}</strong>) odgovorili <strong>Da</strong> ili <strong>Možda</strong>.
+                        </p>
+                        <div class="mt-6 flex flex-wrap justify-center gap-3">
+                            <button onclick="renderSubcategories()" class="px-5 py-3 rounded-xl font-bold text-white bg-gradient-to-r ${st.btn} btn-press transition">Druga 18+ kategorija</button>
+                            <button onclick="goHome()" class="px-5 py-3 rounded-xl font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">Početna</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-3">${sharedHtml}</div>
+                `);
+            }
+        }
+
+        // Pokreni početni ekran
+        goHome();
+    </script>
+</body>
+</html>
